@@ -1,0 +1,152 @@
+openapi: 3.0.3
+info:
+  title: Analysis Service
+  version: 1.0.0
+  description: >
+    Internal service that scores pasted email text for phishing signs. It checks each link
+    through the Link Check Service and, when a userId is given, saves a summary through the
+    Scan History Service. The email text itself is never stored. Every route except
+    GET /health and /docs requires the x-api-key header.
+servers:
+  - url: http://localhost:4003
+    description: Local development
+
+security:
+  - ApiKeyAuth: []
+
+tags:
+  - name: Health
+  - name: Analysis
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Check that the service is running
+      security: []
+      responses:
+        '200':
+          description: Service is up
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+                  service: { type: string, example: analysis-service }
+
+  /analyze:
+    post:
+      tags: [Analysis]
+      summary: Analyze email text and optionally save the result for a user
+      description: >
+        Calls the Link Check Service for each link (up to 10). If that service is down, links
+        are checked against a local blocklist and a warning is returned. If a userId is given,
+        the summary is saved through the Scan History Service; if that service is down, the
+        result is still returned with saved set to false and a warning.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AnalyzeRequest' }
+            example:
+              message: URGENT act now! send your password at http://bit.ly/x
+              userId: user-demo
+      responses:
+        '200':
+          description: Analysis result
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AnalysisResult' }
+        '400':
+          description: Missing or invalid input
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: message is required }
+        '401':
+          description: Missing or invalid x-api-key
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: Invalid or missing API key }
+        '404':
+          description: The userId does not exist
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "User 'user-999' was not found." }
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+      description: Internal key shared with the API Gateway and other services. Never sent to the browser.
+
+  schemas:
+    AnalyzeRequest:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          maxLength: 20000
+          description: The pasted email text. emailText is also accepted.
+        userId:
+          type: string
+          description: When given, the result summary is saved to this user's history.
+        note:
+          type: string
+          maxLength: 200
+    Indicator:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [urgent_language, personal_info_request, suspicious_link]
+        match: { type: string, example: act now }
+        explanation: { type: string }
+        description: { type: string }
+    Link:
+      type: object
+      properties:
+        url: { type: string, example: http://bit.ly/x }
+        suspicious: { type: boolean }
+        source:
+          type: string
+          description: blocklist, URLhaus, or local-fallback when the Link Check Service was down
+        reason: { type: string }
+    AnalysisResult:
+      type: object
+      properties:
+        riskLevel:
+          type: string
+          enum: [Low, Medium, High]
+        score: { type: integer, example: 7 }
+        summary: { type: string }
+        recommendations:
+          type: array
+          items: { type: string }
+        indicators:
+          type: array
+          items: { $ref: '#/components/schemas/Indicator' }
+        links:
+          type: array
+          items: { $ref: '#/components/schemas/Link' }
+        saved:
+          type: boolean
+          description: True when the summary was saved to the user's history
+        scanId:
+          type: string
+          nullable: true
+        warnings:
+          type: array
+          items: { type: string }
+          example: []
+        timestamp: { type: string, format: date-time }
+    Error:
+      type: object
+      properties:
+        error: { type: string }

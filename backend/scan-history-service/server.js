@@ -87,7 +87,8 @@ app.post('/scans', (req, res) => {
 });
 
 // List scans, newest first. Filters: userId, riskLevel. Paging: limit, offset.
-app.get('/scans', (req, res) => {
+// GET /history is an alias used by the AI Agent Service.
+app.get(['/scans', '/history'], (req, res) => {
   const { userId, riskLevel } = req.query;
   if (riskLevel !== undefined && !RISK_LEVELS.includes(riskLevel)) {
     return bad(res, "riskLevel must be 'Low', 'Medium' or 'High'");

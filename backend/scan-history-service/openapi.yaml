@@ -161,6 +161,40 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
+  /history:
+    get:
+      tags: [Scans]
+      summary: List scans, newest first (alias of GET /scans)
+      description: Same as GET /scans. Used by the AI Agent Service to read recent scan summaries.
+      parameters:
+        - name: userId
+          in: query
+          required: false
+          schema: { type: string }
+          example: user-demo
+        - name: riskLevel
+          in: query
+          required: false
+          schema: { $ref: '#/components/schemas/RiskLevel' }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+        - name: offset
+          in: query
+          required: false
+          schema: { type: integer, minimum: 0, default: 0 }
+      responses:
+        '200':
+          description: Matching scans
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Scan' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
   /scans/{id}:
     parameters:
       - $ref: '#/components/parameters/ScanId'
