@@ -1,0 +1,330 @@
+openapi: 3.0.3
+info:
+  title: Scan History Service
+  version: 1.0.0
+  description: >
+    Internal service that owns user accounts and saved phishing scan summaries.
+    Only the API Gateway should call it. Every route except GET /health and /docs
+    requires the x-api-key header. Pasted email text is never stored, only the result summary.
+servers:
+  - url: http://localhost:4001
+    description: Local development
+
+security:
+  - ApiKeyAuth: []
+
+tags:
+  - name: Health
+  - name: Users
+  - name: Scans
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Check that the service is running
+      security: []
+      responses:
+        '200':
+          description: Service is up
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+                  service: { type: string, example: scan-history-service }
+
+  /users:
+    post:
+      tags: [Users]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Credentials' }
+            example: { username: demo2, password: secret123 }
+      responses:
+        '201':
+          description: User created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409':
+          description: Username already taken
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "Username 'demo' is already taken." }
+
+  /users/login:
+    post:
+      tags: [Users]
+      summary: Check a username and password
+      description: Returns the user (without the password) when the credentials match.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Credentials' }
+            example: { username: demo, password: demo1234 }
+      responses:
+        '200':
+          description: Credentials are valid
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401':
+          description: Wrong username or password, or a missing/invalid API key
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: Invalid username or password }
+
+  /users/{id}:
+    get:
+      tags: [Users]
+      summary: Get one user
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: The user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /scans:
+    post:
+      tags: [Scans]
+      summary: Save a scan summary
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewScan' }
+            example:
+              userId: user-demo
+              riskLevel: High
+              score: 7
+              indicators: [urgent_language, personal_info_request, suspicious_link]
+              note: Fake bank alert
+      responses:
+        '201':
+          description: Scan saved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Scan' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: The userId does not exist
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "User 'user-999' was not found." }
+    get:
+      tags: [Scans]
+      summary: List scans, newest first
+      parameters:
+        - name: userId
+          in: query
+          required: false
+          schema: { type: string }
+          example: user-demo
+        - name: riskLevel
+          in: query
+          required: false
+          schema: { $ref: '#/components/schemas/RiskLevel' }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+        - name: offset
+          in: query
+          required: false
+          schema: { type: integer, minimum: 0, default: 0 }
+      responses:
+        '200':
+          description: Matching scans
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Scan' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /history:
+    get:
+      tags: [Scans]
+      summary: List scans, newest first (alias of GET /scans)
+      description: Same as GET /scans. Used by the AI Agent Service to read recent scan summaries.
+      parameters:
+        - name: userId
+          in: query
+          required: false
+          schema: { type: string }
+          example: user-demo
+        - name: riskLevel
+          in: query
+          required: false
+          schema: { $ref: '#/components/schemas/RiskLevel' }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+        - name: offset
+          in: query
+          required: false
+          schema: { type: integer, minimum: 0, default: 0 }
+      responses:
+        '200':
+          description: Matching scans
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Scan' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /scans/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ScanId'
+    get:
+      tags: [Scans]
+      summary: Get one scan
+      responses:
+        '200':
+          description: The scan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Scan' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Scans]
+      summary: Update a scan's note
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [note]
+              properties:
+                note: { type: string, maxLength: 200 }
+            example: { note: Reported to IT }
+      responses:
+        '200':
+          description: Updated scan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Scan' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Scans]
+      summary: Delete a scan
+      responses:
+        '204':
+          description: Deleted (no body)
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+      description: Internal key shared with the API Gateway. Never sent to the browser.
+
+  parameters:
+    UserId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+      example: user-demo
+    ScanId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+      example: scan-001
+
+  schemas:
+    RiskLevel:
+      type: string
+      enum: [Low, Medium, High]
+    Credentials:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string, minLength: 3, maxLength: 30 }
+        password: { type: string, minLength: 6 }
+    User:
+      type: object
+      properties:
+        id: { type: string, example: user-demo }
+        username: { type: string, example: demo }
+        createdAt: { type: string, format: date-time }
+    NewScan:
+      type: object
+      required: [userId, riskLevel, score, indicators]
+      properties:
+        userId: { type: string }
+        riskLevel: { $ref: '#/components/schemas/RiskLevel' }
+        score: { type: integer, minimum: 0 }
+        indicators:
+          type: array
+          items:
+            type: string
+            example: urgent_language
+        note: { type: string, maxLength: 200, nullable: true }
+    Scan:
+      type: object
+      properties:
+        id: { type: string, example: scan-001 }
+        userId: { type: string, example: user-demo }
+        riskLevel: { $ref: '#/components/schemas/RiskLevel' }
+        score: { type: integer, example: 11 }
+        indicators:
+          type: array
+          items: { type: string }
+          example: [urgent_language, personal_info_request, suspicious_link]
+        note: { type: string, nullable: true, example: Fake bank security alert }
+        createdAt: { type: string, format: date-time }
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+
+  responses:
+    BadRequest:
+      description: The request body or query is invalid
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: "riskLevel must be 'Low', 'Medium' or 'High'" }
+    Unauthorized:
+      description: Missing or invalid x-api-key
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: Invalid or missing API key }
+    NotFound:
+      description: The item does not exist
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: "Scan 'scan-999' was not found." }
