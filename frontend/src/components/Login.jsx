@@ -1,19 +1,26 @@
-
 import { useState } from "react";
 
-function Login({ onLogin, onNavigate, error = "", loading = false }) {
-  const [email, setEmail] = useState("");
+function Login({
+  onLogin,
+  onNavigate,
+  error = "",
+  loading = false
+}) {
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
 
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    if (!email || !password) {
+    if (!username.trim() || !password) {
       return;
     }
 
     if (onLogin) {
-      onLogin({ email, password });
+      onLogin({
+        username: username.trim(),
+        password
+      });
     }
   };
 
@@ -21,37 +28,49 @@ function Login({ onLogin, onNavigate, error = "", loading = false }) {
     <div className="auth-container">
       <div className="auth-card">
         <h1>Phish Outta Water</h1>
+
         <p className="auth-subtitle">
           Email Security Analyzer
         </p>
 
         <h2>Welcome Back</h2>
+
         <p className="auth-description">
           Log in to analyze suspicious emails and view your scan history.
         </p>
 
         <form onSubmit={handleSubmit}>
-          <label htmlFor="login-email">Email Address</label>
+          <label htmlFor="login-username">
+            Username
+          </label>
+
           <input
-            id="login-email"
-            type="email"
-            placeholder="Enter your email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            id="login-username"
+            type="text"
+            placeholder="Enter your username"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            autoComplete="username"
             required
           />
 
-          <label htmlFor="login-password">Password</label>
+          <label htmlFor="login-password">
+            Password
+          </label>
+
           <input
             id="login-password"
             type="password"
             placeholder="Enter your password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            autoComplete="current-password"
             required
           />
 
-          {error && <p className="auth-error">{error}</p>}
+          {error && (
+            <p className="auth-error">{error}</p>
+          )}
 
           <button type="submit" disabled={loading}>
             {loading ? "Logging in..." : "Log In"}

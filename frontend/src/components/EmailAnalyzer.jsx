@@ -1,18 +1,23 @@
-
 import { useState } from "react";
 import AnalysisResults from "./AnalysisResults";
+import AIResults from "./AIResults";
 
-function EmailAnalyzer() {
+function EmailAnalyzer({ user }) {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
+
+  const [aiResult, setAiResult] = useState(null);
+  const [aiError, setAiError] = useState("");
 
   // Clear input and results
   const handleClear = () => {
     setMessage("");
     setResult(null);
     setError("");
+    setAiResult(null);
+    setAiError("");
   };
 
   // Submit email for analysis
@@ -29,8 +34,11 @@ function EmailAnalyzer() {
     setLoading(true);
     setResult(null);
     setError("");
+    setAiResult(null);
+    setAiError("");
 
     try {
+      // Rule-based analysis
       const response = await fetch("/api/analyze", {
         method: "POST",
         headers: {
@@ -45,10 +53,39 @@ function EmailAnalyzer() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || "Unable to analyze email.");
+        throw new Error(
+          data.error || "Unable to analyze email."
+        );
       }
 
       setResult(data);
+
+      // AI Agent analysis
+      try {
+        const aiResponse = await fetch("/api/ai/analyze", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            emailText: message.trim(),
+          }),
+        });
+
+        const aiData = await aiResponse.json();
+
+        if (!aiResponse.ok) {
+          throw new Error(
+            aiData.error || "AI analysis unavailable."
+          );
+        }
+
+        setAiResult(aiData);
+      } catch (err) {
+        setAiError(
+          err.message || "AI analysis unavailable."
+        );
+      }
 
     } catch (err) {
       setError(err.message || "Something went wrong.");
@@ -84,8 +121,10 @@ function EmailAnalyzer() {
           onChange={(event) => setMessage(event.target.value)}
           placeholder="Paste the email's subject and message here..."
           minLength={10}
+          maxLength={10000}
           required
           spellCheck={true}
+          disabled={loading}
           className="block min-h-[300px] w-full resize-y rounded-[22px] border-[5px] border-navy bg-[#eaeaec] p-[18px] text-left text-base leading-relaxed outline-none transition placeholder:text-[#85858c] focus:border-[#53649c] focus:ring-4 focus:ring-navy/10 sm:min-h-[380px] sm:rounded-[30px] sm:border-[7px] sm:p-[25px] sm:text-[17px]"
         />
 
@@ -100,6 +139,7 @@ function EmailAnalyzer() {
           <button
             type="button"
             onClick={handleClear}
+            disabled={loading}
             className="py-1 pl-3 text-navy hover:underline"
           >
             Clear text
@@ -123,7 +163,8 @@ function EmailAnalyzer() {
         </button>
 
         <p className="mt-3 text-xs text-[#707078]">
-          Don't include passwords, payment details, or other sensitive information.
+          Don't include passwords, payment details, or other
+          sensitive information.
         </p>
 
       </form>
@@ -138,9 +179,26 @@ function EmailAnalyzer() {
         </p>
       )}
 
-      {/* Analysis Results */}
+      {result && <p role="status" className="mt-4 text-center">{result.saved ? "Scan saved to your history." : user?.isGuest ? "Guest scan: not saved." : "Scan was not saved."}</p>}
+      {result?.warnings?.map(w => <p key={w} role="status" className="mt-2 text-center text-amber-800">{w}</p>)}
+      {/* Rule-Based Analysis Results */}
       {result && (
         <AnalysisResults result={result} />
+      )}
+
+      {/* AI Error Message */}
+      {aiError && (
+        <p
+          className="mt-5 text-center text-sm text-red-600"
+          role="alert"
+        >
+          AI analysis unavailable: {aiError}
+        </p>
+      )}
+
+      {/* AI Agent Results */}
+      {aiResult && (
+        <AIResults result={aiResult} />
       )}
 
     </section>

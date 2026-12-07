@@ -1,0 +1,843 @@
+openapi: 3.0.3
+info:
+  title: Phish Outta Water Gateway
+  version: 1.0.0
+  description: Public local gateway. Register or log in using Try it out to establish
+    a browser session before accessing private scan history.
+servers:
+- url: http://localhost:3000
+security: []
+tags:
+- name: Gateway
+  description: Public application routes
+paths:
+  /api/health:
+    get:
+      operationId: get_api_health
+      summary: Check all services
+      tags:
+      - Gateway
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResult'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: One or more services down
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResult'
+  /api/register:
+    post:
+      operationId: post_api_register
+      summary: Register and establish session
+      tags:
+      - Gateway
+      security: []
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Cross-site request denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: Service unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Username already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+  /api/login:
+    post:
+      operationId: post_api_login
+      summary: Log in and establish session
+      tags:
+      - Gateway
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Cross-site request denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: Service unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+  /api/logout:
+    post:
+      operationId: post_api_logout
+      summary: End session
+      tags:
+      - Gateway
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogoutResult'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Cross-site request denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/session:
+    get:
+      operationId: get_api_session
+      summary: Read current account
+      tags:
+      - Gateway
+      security:
+      - SessionCookie: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Authentication required or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Record not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: Service unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/analyze:
+    post:
+      operationId: post_api_analyze
+      summary: Analyze and save when logged in
+      tags:
+      - Gateway
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisResult'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Cross-site request denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Record not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: Service unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailInput'
+  /api/check:
+    post:
+      operationId: post_api_check
+      summary: Check a URL
+      tags:
+      - Gateway
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkCheckResult'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Cross-site request denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: Service unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limit reached
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/URLInput'
+  /api/ai/analyze:
+    post:
+      operationId: post_api_ai_analyze
+      summary: AI analysis with demo history context
+      tags:
+      - Gateway
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIResult'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Cross-site request denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: Service unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limit reached
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AIInput'
+  /api/history:
+    get:
+      operationId: get_api_history
+      summary: List own scans
+      tags:
+      - Gateway
+      security:
+      - SessionCookie: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScanList'
+        '401':
+          description: Authentication required or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: Service unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/history/{id}:
+    get:
+      operationId: get_api_history_id
+      summary: Read own scan
+      tags:
+      - Gateway
+      security:
+      - SessionCookie: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Scan'
+        '401':
+          description: Authentication required or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Record not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: Service unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    patch:
+      operationId: patch_api_history_id
+      summary: Update own scan note
+      tags:
+      - Gateway
+      security:
+      - SessionCookie: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Scan'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Cross-site request denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Record not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: Service unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteInput'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    delete:
+      operationId: delete_api_history_id
+      summary: Delete own scan
+      tags:
+      - Gateway
+      security:
+      - SessionCookie: []
+      responses:
+        '204':
+          description: Success
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Cross-site request denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Record not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: Service unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+components:
+  securitySchemes:
+    SessionCookie:
+      type: apiKey
+      in: cookie
+      name: phish.sid
+  schemas:
+    Indicator:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - urgent_language
+          - personal_info_request
+          - suspicious_link
+        match:
+          type: string
+          example: act now
+        explanation:
+          type: string
+        description:
+          type: string
+    Link:
+      type: object
+      properties:
+        url:
+          type: string
+          example: http://bit.ly/x
+        suspicious:
+          type: boolean
+        source:
+          type: string
+          description: blocklist, URLhaus, or local-fallback when the Link Check Service
+            was down
+        reason:
+          type: string
+    AnalysisResult:
+      type: object
+      properties:
+        riskLevel:
+          type: string
+          enum:
+          - Low
+          - Medium
+          - High
+        score:
+          type: integer
+          example: 7
+        summary:
+          type: string
+        recommendations:
+          type: array
+          items:
+            type: string
+        indicators:
+          type: array
+          items:
+            $ref: '#/components/schemas/Indicator'
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/Link'
+        saved:
+          type: boolean
+          description: True when the summary was saved to the user's history
+        scanId:
+          type: string
+          nullable: true
+        warnings:
+          type: array
+          items:
+            type: string
+          example: []
+        timestamp:
+          type: string
+          format: date-time
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+    AIResult:
+      type: object
+      additionalProperties: false
+      required:
+      - riskLevel
+      - explanation
+      - indicators
+      - referencedScanIds
+      - toolsUsed
+      - aiGenerated
+      properties:
+        riskLevel:
+          type: string
+          enum:
+          - Low
+          - Medium
+          - High
+        explanation:
+          type: string
+        indicators:
+          type: array
+          items:
+            type: string
+        referencedScanIds:
+          type: array
+          items:
+            type: string
+        toolsUsed:
+          type: array
+          items:
+            type: string
+            enum:
+            - checkUrl
+            - getScanHistory
+        aiGenerated:
+          type: boolean
+          description: True for live AI and false for mock mode.
+    LinkCheckResult:
+      type: object
+      required:
+      - url
+      - suspicious
+      - source
+      - reason
+      properties:
+        url:
+          type: string
+          format: uri
+          example: https://fake-login.example
+        suspicious:
+          type: boolean
+          example: true
+        source:
+          type: string
+          example: blocklist
+        reason:
+          type: string
+          example: URL matches a known suspicious link
+    RiskLevel:
+      type: string
+      enum:
+      - Low
+      - Medium
+      - High
+    Credentials:
+      type: object
+      required:
+      - username
+      - password
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 30
+        password:
+          type: string
+          minLength: 6
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          example: user-demo
+        username:
+          type: string
+          example: demo
+        createdAt:
+          type: string
+          format: date-time
+    Scan:
+      type: object
+      properties:
+        id:
+          type: string
+          example: scan-001
+        userId:
+          type: string
+          example: user-demo
+        riskLevel:
+          $ref: '#/components/schemas/RiskLevel'
+        score:
+          type: integer
+          example: 11
+        indicators:
+          type: array
+          items:
+            type: string
+          example:
+          - urgent_language
+          - personal_info_request
+          - suspicious_link
+        note:
+          type: string
+          nullable: true
+          example: Fake bank security alert
+        createdAt:
+          type: string
+          format: date-time
+    EmailInput:
+      type: object
+      properties:
+        message:
+          type: string
+          minLength: 1
+          maxLength: 20000
+      required:
+      - message
+    AIInput:
+      type: object
+      properties:
+        emailText:
+          type: string
+          minLength: 1
+          maxLength: 10000
+      required:
+      - emailText
+    URLInput:
+      type: object
+      properties:
+        url:
+          type: string
+          format: uri
+      required:
+      - url
+    NoteInput:
+      type: object
+      properties:
+        note:
+          type: string
+          maxLength: 200
+      required:
+      - note
+    LogoutResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+      required:
+      - success
+    HealthResult:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - ok
+          - degraded
+        services:
+          type: object
+          properties:
+            history:
+              type: string
+              enum:
+              - up
+              - down
+            analysis:
+              type: string
+              enum:
+              - up
+              - down
+            aiAgent:
+              type: string
+              enum:
+              - up
+              - down
+            linkCheck:
+              type: string
+              enum:
+              - up
+              - down
+      required:
+      - status
+      - services
+    ScanList:
+      type: array
+      items:
+        $ref: '#/components/schemas/Scan'

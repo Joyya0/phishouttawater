@@ -1,4 +1,3 @@
-
 const LINK_CHECK_URL =
     process.env.LINK_CHECK_URL || 'http://localhost:4002';
 
@@ -29,7 +28,7 @@ const toolSchemas = [
         type: 'function',
         function: {
             name: 'getScanHistory',
-            description: 'Retrieve previous phishing scan records.',
+            description: 'Retrieve recent demo phishing scan records to provide historical context for the analysis.',
             parameters: {
                 type: 'object',
                 properties: {},
@@ -65,8 +64,10 @@ async function callService(url, options = {}) {
 // Execute the tools requested by Groq
 const toolHandlers = {
     async checkUrl(args) {
-        if (typeof args.url !== 'string' ||
-            !args.url.trim()) {
+        if (
+            typeof args.url !== 'string' ||
+            !args.url.trim()
+        ) {
             throw new Error('A valid URL is required');
         }
 
@@ -86,7 +87,7 @@ const toolHandlers = {
 
     async getScanHistory() {
         const records = await callService(
-            `${HISTORY_SERVICE_URL}/history`
+            `${HISTORY_SERVICE_URL}/history?userId=user-demo&limit=10`
         );
 
         const scans = Array.isArray(records)
@@ -97,8 +98,8 @@ const toolHandlers = {
             throw new Error('Invalid scan history response');
         }
 
-        // Return only relevant scan summaries
-        return scans.slice(-10).map(scan => ({
+        // Return the newest 10 demo scan summaries
+        return scans.slice(0, 10).map(scan => ({
             id: scan.id,
             riskLevel: scan.riskLevel,
             score: scan.score

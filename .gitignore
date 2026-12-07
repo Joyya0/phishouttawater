@@ -27,3 +27,11 @@ replay_pid*
 node_modules/
 .env
 backend/data/history.json
+
+.env.*
+!.env.example
+dist/
+*.db
+*.db-*
+*.sqlite*
+.DS_Store

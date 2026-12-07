@@ -21,11 +21,11 @@ function AccountSettings({ user, onLogout }) {
 
         <div>
           <p className="text-sm text-[#707078]">
-            Email Address
+            Account type
           </p>
 
           <p className="font-semibold">
-            {user.email}
+            {user.isGuest ? "Guest" : "Registered"}
           </p>
         </div>
 

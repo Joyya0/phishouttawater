@@ -8,7 +8,6 @@ function Register({
   loading = false
 }) {
   const [username, setUsername] = useState("");
-  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [validationError, setValidationError] = useState("");
@@ -30,7 +29,7 @@ function Register({
     }
 
     if (onRegister) {
-      onRegister({ username, email, password });
+      onRegister({ username, password });
     }
   };
 
@@ -55,16 +54,6 @@ function Register({
             placeholder="Choose a username"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            required
-          />
-
-          <label htmlFor="register-email">Email Address</label>
-          <input
-            id="register-email"
-            type="email"
-            placeholder="Enter your email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
             required
           />
 
