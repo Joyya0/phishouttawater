@@ -1,0 +1,20 @@
+LOCAL INTEGRATION BUILD — Node 24 or newer
+1. Stop all old project servers (Ctrl+C in each running terminal).
+2. Extract into a NEW folder, open Terminal in the extracted phishouttawater-backend folder.
+3. npm run install-all (creates missing .env files from templates, updates dependency locks)
+4. npm run seed (DESTRUCTIVE: resets this copy's database to demo data)
+5. npm start
+6. Open http://localhost:5173 and log in as demo / demo1234.
+Gateway docs: http://localhost:3000/docs
+Health: http://localhost:3000/api/health
+7. For live AI, edit backend/ai-agent-service/.env: AI_MODE=live, GROQ_API_KEY=<your key>.
+   For URLhaus, edit backend/link-check-service/.env: URLHAUS_API_KEY=<your key>.
+   Stop and restart npm start after edits. Never commit .env files.
+8. npm run lint:api in a separate terminal; npm --prefix frontend run build.
+   Test create/read/update/delete, missing key 401, invalid input 400, missing scan 404,
+   cross-account denial, stopped service 502, AI mock/live, and health 503 when a service stops.
+This is a local class demo, not production authentication. Sessions use memory and reset on restart.
+AI history uses demo records only. Original README is intentionally unchanged.
+Build verification limitation: npm registry DNS was unavailable in the preparation environment.
+Frontend/gateway lockfiles are pre-update baselines; npm run install-all updates them.
+Full dependency install, browser build, Redocly lint and live end-to-end tests remain to be run locally.

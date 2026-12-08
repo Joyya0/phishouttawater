@@ -207,7 +207,9 @@ function App() {
           />
         )}
 
-      </main>
+        <Route path="/history" element={
+          <ScanHistory user={user} />
+        } />
 
       {/* Footer */}
       <Footer
