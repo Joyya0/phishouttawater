@@ -1,5 +1,6 @@
 
-import { useState } from "react";
+
+import { useEffect, useState } from "react";
 
 import Navbar from "./components/Navbar";
 import Login from "./components/Login";
@@ -11,16 +12,51 @@ import AccountSettings from "./components/AccountSettings";
 import Footer from "./components/Footer";
 
 function App() {
-  // Navigation
   const [currentPage, setCurrentPage] = useState("login");
-
-  // User authentication
   const [user, setUser] = useState(null);
+
   const [authError, setAuthError] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
 
-  // Login
-  const handleLogin = async ({ email, password }) => {
+  // Restore an existing login session after a page refresh.
+  useEffect(() => {
+    let active = true;
+
+    async function restoreSession() {
+      try {
+        const response = await fetch("/api/session", {
+          credentials: "include",
+        });
+
+        if (!response.ok) {
+          return;
+        }
+
+        const data = await response.json();
+
+        if (active && data?.id) {
+          setUser(data);
+          setCurrentPage("dashboard");
+        }
+      } catch (error) {
+        console.error("Unable to restore session:", error);
+      } finally {
+        if (active) {
+          setCheckingSession(false);
+        }
+      }
+    }
+
+    restoreSession();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Login with the username expected by the backend.
+  const handleLogin = async ({ username, password }) => {
     setAuthLoading(true);
     setAuthError("");
 
@@ -31,7 +67,7 @@ function App() {
           "Content-Type": "application/json",
         },
         credentials: "include",
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ username, password }),
       });
 
       const data = await response.json();
@@ -40,28 +76,35 @@ function App() {
         throw new Error(data.error || "Unable to log in.");
       }
 
-      setUser(data.user || { email });
+      const loggedInUser = data.user || data;
+
+      if (!loggedInUser.id) {
+        throw new Error("The server returned an invalid account.");
+      }
+
+      setUser(loggedInUser);
       setCurrentPage("dashboard");
-    } catch (err) {
-      setAuthError(err.message || "Login failed.");
+    } catch (error) {
+      setAuthError(error.message || "Login failed.");
     } finally {
       setAuthLoading(false);
     }
   };
 
-  // Guest login
+  // Guest access does not create a backend account.
   const handleGuestLogin = () => {
     setUser({
+      id: null,
       username: "Guest",
-      email: "guest@example.com",
+      isGuest: true,
     });
 
     setAuthError("");
     setCurrentPage("dashboard");
   };
 
-  // Register
-  const handleRegister = async ({ username, email, password }) => {
+  // Register a new account.
+  const handleRegister = async ({ username, password }) => {
     setAuthLoading(true);
     setAuthError("");
 
@@ -72,7 +115,7 @@ function App() {
           "Content-Type": "application/json",
         },
         credentials: "include",
-        body: JSON.stringify({ username, email, password }),
+        body: JSON.stringify({ username, password }),
       });
 
       const data = await response.json();
@@ -81,36 +124,53 @@ function App() {
         throw new Error(data.error || "Unable to create account.");
       }
 
-      setUser(data.user || { username, email });
+      const registeredUser = data.user || data;
+
+      if (!registeredUser.id) {
+        throw new Error("The server returned an invalid account.");
+      }
+
+      setUser(registeredUser);
       setCurrentPage("dashboard");
-    } catch (err) {
-      setAuthError(err.message || "Registration failed.");
+    } catch (error) {
+      setAuthError(error.message || "Registration failed.");
     } finally {
       setAuthLoading(false);
     }
   };
 
-  // Logout
+  // Log out and destroy the server-side session.
   const handleLogout = async () => {
     try {
-      await fetch("/api/logout", {
+      const response = await fetch("/api/logout", {
         method: "POST",
         credentials: "include",
       });
-    } catch (err) {
-      console.error("Logout request failed:", err);
-    }
 
-    setUser(null);
-    setCurrentPage("login");
-    setAuthError("");
+      if (!response.ok) {
+        throw new Error("Unable to log out.");
+      }
+    } catch (error) {
+      console.error("Logout request failed:", error);
+    } finally {
+      setUser(null);
+      setCurrentPage("login");
+      setAuthError("");
+    }
   };
 
-  // Navigation
   const handleNavigate = (page) => {
     setAuthError("");
     setCurrentPage(page);
   };
+
+  if (checkingSession) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <p>Loading Phish Outta Water...</p>
+      </div>
+    );
+  }
 
   // Login page
   if (!user && currentPage === "login") {
@@ -123,10 +183,13 @@ function App() {
           loading={authLoading}
         />
 
-        <div className="guest-login">
+        <div className="guest-login text-center">
           <p>Just testing? Skip account creation.</p>
 
-          <button onClick={handleGuestLogin}>
+          <button
+            type="button"
+            onClick={handleGuestLogin}
+          >
             Continue as Guest
           </button>
         </div>
@@ -146,7 +209,7 @@ function App() {
     );
   }
 
-  // Protect application pages
+  // Protect application pages.
   if (!user) {
     return (
       <Login
@@ -158,14 +221,11 @@ function App() {
     );
   }
 
-  // Main application
   return (
     <div className="min-h-screen bg-white font-sans text-black">
-
-      {/* Navigation */}
       <header className="flex min-h-[88px] items-center justify-between gap-5 px-[5%] py-5 lg:px-[3.1%]">
-
         <button
+          type="button"
           onClick={() => handleNavigate("dashboard")}
           className="text-[24px] font-medium tracking-[-1.8px] sm:text-[28px]"
         >
@@ -178,12 +238,9 @@ function App() {
           isLoggedIn={true}
           onLogout={handleLogout}
         />
-
       </header>
 
-      {/* Page Content */}
       <main className="mx-auto mt-9 w-[90%] max-w-[1440px] lg:mt-12 lg:w-[93.8%]">
-
         {currentPage === "dashboard" && (
           <Dashboard
             user={user}
@@ -193,11 +250,11 @@ function App() {
         )}
 
         {currentPage === "analyzer" && (
-          <EmailAnalyzer />
+          <EmailAnalyzer user={user} />
         )}
 
         {currentPage === "history" && (
-          <ScanHistory />
+          <ScanHistory user={user} />
         )}
 
         {currentPage === "account" && (
@@ -206,16 +263,9 @@ function App() {
             onLogout={handleLogout}
           />
         )}
+      </main>
 
-        <Route path="/history" element={
-          <ScanHistory user={user} />
-        } />
-
-      {/* Footer */}
-      <Footer
-        onNavigate={handleNavigate}
-      />
-
+      <Footer onNavigate={handleNavigate} />
     </div>
   );
 }

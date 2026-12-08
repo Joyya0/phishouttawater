@@ -1,10 +1,17 @@
 {
-  "name": "phishouttawater", "version": "1.0.0", "private": true,
-  "engines": {"node": ">=24"},
+  "name": "phishouttawater",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "install-all": "node scripts/project.cjs install",
     "start": "node scripts/project.cjs start",
     "seed": "npm --prefix backend/scan-history-service run seed",
     "lint:api": "npx --yes @redocly/cli@2.87.0 lint gateway/openapi.yaml backend/scan-history-service/openapi.yaml backend/analysis-service/openapi.yaml backend/link-check-service/openapi.yaml backend/ai-agent-service/openapi.yaml"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10"
   }
 }

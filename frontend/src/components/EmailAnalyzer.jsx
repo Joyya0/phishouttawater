@@ -1,23 +1,21 @@
+
 import { useState } from "react";
 import AnalysisResults from "./AnalysisResults";
 import AIResults from "./AIResults";
 
 function EmailAnalyzer({ user }) {
-
-import { useState } from "react";
-import AnalysisResults from "./AnalysisResults";
-
-function EmailAnalyzer() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
 
   const [aiResult, setAiResult] = useState(null);
   const [aiError, setAiError] = useState("");
 
-  // Clear input and results
   const handleClear = () => {
+    if (loading) return;
+
     setMessage("");
     setResult(null);
     setError("");
@@ -25,14 +23,32 @@ function EmailAnalyzer() {
     setAiError("");
   };
 
-  // Submit email for analysis
+  const readResponse = async (response) => {
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(
+        data.error || `Request failed (${response.status}).`
+      );
+    }
+
+    return data;
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
 
-    if (message.trim().length < 10) {
+    const emailText = message.trim();
+
+    if (emailText.length < 10) {
       setError(
         "Please paste a little more of the email before analyzing it."
       );
+      return;
+    }
+
+    if (emailText.length > 10000) {
+      setError("Email text cannot exceed 10,000 characters.");
       return;
     }
 
@@ -42,9 +58,7 @@ function EmailAnalyzer() {
     setAiResult(null);
     setAiError("");
 
-    try {
-      // Rule-based analysis
-
+    // Run rule-based analysis first.
     try {
       const response = await fetch("/api/analyze", {
         method: "POST",
@@ -53,50 +67,38 @@ function EmailAnalyzer() {
         },
         credentials: "include",
         body: JSON.stringify({
-          message: message.trim(),
+          message: emailText,
         }),
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          data.error || "Unable to analyze email."
-        );
-        throw new Error(data.error || "Unable to analyze email.");
-      }
-
+      const data = await readResponse(response);
       setResult(data);
+    } catch (error) {
+      setError(error.message || "Unable to analyze email.");
+      setLoading(false);
+      return;
+    }
 
-      // AI Agent analysis
-      try {
-        const aiResponse = await fetch("/api/ai/analyze", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            emailText: message.trim(),
-          }),
-        });
+    // Run AI analysis separately.
+    // Failure here does not remove the rule-based result.
+    try {
+      const response = await fetch("/api/ai/analyze", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({
+          emailText,
+        }),
+      });
 
-        const aiData = await aiResponse.json();
-
-        if (!aiResponse.ok) {
-          throw new Error(
-            aiData.error || "AI analysis unavailable."
-          );
-        }
-
-        setAiResult(aiData);
-      } catch (err) {
-        setAiError(
-          err.message || "AI analysis unavailable."
-        );
-      }
-
-    } catch (err) {
-      setError(err.message || "Something went wrong.");
+      const data = await readResponse(response);
+      setAiResult(data);
+    } catch (error) {
+      setAiError(
+        error.message || "AI analysis is currently unavailable."
+      );
     } finally {
       setLoading(false);
     }
@@ -104,8 +106,6 @@ function EmailAnalyzer() {
 
   return (
     <section>
-
-      {/* Page Heading */}
       <section className="mb-6 text-center">
         <h1 className="font-display text-[34px] font-bold leading-tight tracking-[-1.5px] sm:text-5xl lg:text-[56px]">
           Paste a Suspicious Email Here
@@ -116,10 +116,11 @@ function EmailAnalyzer() {
         </p>
       </section>
 
-      {/* Email Input */}
       <form onSubmit={handleSubmit} className="text-center">
-
-        <label htmlFor="email-message" className="sr-only">
+        <label
+          htmlFor="email-message"
+          className="sr-only"
+        >
           Suspicious email content
         </label>
 
@@ -133,17 +134,12 @@ function EmailAnalyzer() {
           required
           spellCheck={true}
           disabled={loading}
-          required
-          spellCheck={true}
           className="block min-h-[300px] w-full resize-y rounded-[22px] border-[5px] border-navy bg-[#eaeaec] p-[18px] text-left text-base leading-relaxed outline-none transition placeholder:text-[#85858c] focus:border-[#53649c] focus:ring-4 focus:ring-navy/10 sm:min-h-[380px] sm:rounded-[30px] sm:border-[7px] sm:p-[25px] sm:text-[17px]"
         />
 
-        {/* Character Counter */}
         <div className="flex min-h-[35px] items-center justify-between px-2 pt-1 text-xs text-[#707078]">
-
           <span>
-            {message.length}{" "}
-            {message.length === 1 ? "character" : "characters"}
+            {message.length}/10,000 characters
           </span>
 
           <button
@@ -154,12 +150,10 @@ function EmailAnalyzer() {
           >
             Clear text
           </button>
-
         </div>
 
-        <div className="h-px bg-[#e5e5e8]"></div>
+        <div className="h-px bg-[#e5e5e8]" />
 
-        {/* Analyze Button */}
         <button
           type="submit"
           disabled={loading}
@@ -168,19 +162,16 @@ function EmailAnalyzer() {
           {loading ? "Analyzing..." : "Analyze Message"}
 
           {loading && (
-            <span className="h-[17px] w-[17px] animate-spin rounded-full border-2 border-white/40 border-t-white"></span>
+            <span className="h-[17px] w-[17px] animate-spin rounded-full border-2 border-white/40 border-t-white" />
           )}
         </button>
 
         <p className="mt-3 text-xs text-[#707078]">
           Don't include passwords, payment details, or other
           sensitive information.
-          Don't include passwords, payment details, or other sensitive information.
         </p>
-
       </form>
 
-      {/* Error Message */}
       {error && (
         <p
           className="mt-5 text-center text-sm text-red-600"
@@ -190,15 +181,30 @@ function EmailAnalyzer() {
         </p>
       )}
 
-      {result && <p role="status" className="mt-4 text-center">{result.saved ? "Scan saved to your history." : user?.isGuest ? "Guest scan: not saved." : "Scan was not saved."}</p>}
-      {result?.warnings?.map(w => <p key={w} role="status" className="mt-2 text-center text-amber-800">{w}</p>)}
-      {/* Rule-Based Analysis Results */}
-      {/* Analysis Results */}
+      {result && (
+        <p role="status" className="mt-4 text-center">
+          {result.saved
+            ? "Scan saved to your history."
+            : user?.isGuest
+              ? "Guest scan: not saved."
+              : "Scan completed, but it was not saved."}
+        </p>
+      )}
+
+      {result?.warnings?.map((warning) => (
+        <p
+          key={warning}
+          role="status"
+          className="mt-2 text-center text-amber-800"
+        >
+          {warning}
+        </p>
+      ))}
+
       {result && (
         <AnalysisResults result={result} />
       )}
 
-      {/* AI Error Message */}
       {aiError && (
         <p
           className="mt-5 text-center text-sm text-red-600"
@@ -208,14 +214,11 @@ function EmailAnalyzer() {
         </p>
       )}
 
-      {/* AI Agent Results */}
       {aiResult && (
         <AIResults result={aiResult} />
       )}
-
     </section>
   );
 }
 
-export default EmailAnalyzer;
 export default EmailAnalyzer;

@@ -1,24 +1,28 @@
 
+
 import { useState } from "react";
 
 function Register({
   onRegister,
   onNavigate,
   error = "",
-  loading = false
+  loading = false,
 }) {
   const [username, setUsername] = useState("");
-  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [validationError, setValidationError] = useState("");
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  const handleSubmit = (event) => {
+    event.preventDefault();
     setValidationError("");
 
-    if (password !== confirmPassword) {
-      setValidationError("Passwords do not match.");
+    const cleanUsername = username.trim();
+
+    if (cleanUsername.length < 3 || cleanUsername.length > 30) {
+      setValidationError(
+        "Username must be between 3 and 30 characters."
+      );
       return;
     }
 
@@ -29,70 +33,83 @@ function Register({
       return;
     }
 
-    if (onRegister) {
-      onRegister({ username, email, password });
+    if (password !== confirmPassword) {
+      setValidationError("Passwords do not match.");
+      return;
     }
+
+    onRegister({
+      username: cleanUsername,
+      password,
+    });
   };
 
   return (
     <div className="auth-container">
       <div className="auth-card">
         <h1>Phish Outta Water</h1>
+
         <p className="auth-subtitle">
           Email Security Analyzer
         </p>
 
         <h2>Create Account</h2>
+
         <p className="auth-description">
           Create an account to save and track your email analyses.
         </p>
 
         <form onSubmit={handleSubmit}>
-          <label htmlFor="register-username">Username</label>
+          <label htmlFor="register-username">
+            Username
+          </label>
+
           <input
             id="register-username"
             type="text"
             placeholder="Choose a username"
             value={username}
-            onChange={(e) => setUsername(e.target.value)}
+            onChange={(event) => setUsername(event.target.value)}
+            autoComplete="username"
             required
+            minLength={3}
+            maxLength={30}
+            disabled={loading}
           />
 
-          <label htmlFor="register-email">Email Address</label>
-          <input
-            id="register-email"
-            type="email"
-            placeholder="Enter your email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
+          <label htmlFor="register-password">
+            Password
+          </label>
 
-          <label htmlFor="register-password">Password</label>
           <input
             id="register-password"
             type="password"
             placeholder="Create a password (8+ characters)"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(event) => setPassword(event.target.value)}
+            autoComplete="new-password"
             required
             minLength={8}
+            disabled={loading}
           />
 
           <label htmlFor="confirm-password">
             Confirm Password
           </label>
+
           <input
             id="confirm-password"
             type="password"
             placeholder="Re-enter your password"
             value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
+            onChange={(event) => setConfirmPassword(event.target.value)}
+            autoComplete="new-password"
             required
+            disabled={loading}
           />
 
           {(validationError || error) && (
-            <p className="auth-error">
+            <p className="auth-error" role="alert">
               {validationError || error}
             </p>
           )}

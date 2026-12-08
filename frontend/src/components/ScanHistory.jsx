@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 
 function ScanHistory({ user }) {
@@ -5,24 +6,30 @@ function ScanHistory({ user }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
   const [editingId, setEditingId] = useState(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
 
-  // Load saved scans
   useEffect(() => {
+    let active = true;
+
     async function loadHistory() {
-      if (user?.isGuest) {
+      setLoading(true);
+      setError("");
+      setScans([]);
+
+      if (!user || user.isGuest) {
         setLoading(false);
         return;
       }
 
       try {
         const response = await fetch("/api/history", {
-          credentials: "include"
+          credentials: "include",
         });
 
-        const data = await response.json();
+        const data = await response.json().catch(() => ({}));
 
         if (!response.ok) {
           throw new Error(
@@ -30,18 +37,31 @@ function ScanHistory({ user }) {
           );
         }
 
-        setScans(data);
-      } catch (err) {
-        setError(err.message);
+        if (!Array.isArray(data)) {
+          throw new Error("The server returned an invalid history response.");
+        }
+
+        if (active) {
+          setScans(data);
+        }
+      } catch (error) {
+        if (active) {
+          setError(error.message);
+        }
       } finally {
-        setLoading(false);
+        if (active) {
+          setLoading(false);
+        }
       }
     }
 
     loadHistory();
-  }, [user]);
 
-  // Edit scan note
+    return () => {
+      active = false;
+    };
+  }, [user?.id, user?.isGuest]);
+
   const handleEdit = (scan) => {
     setEditingId(scan.id);
     setNote(scan.note || "");
@@ -49,29 +69,40 @@ function ScanHistory({ user }) {
     setSuccess("");
   };
 
-  // Save updated note
+  const handleCancel = () => {
+    setEditingId(null);
+    setNote("");
+  };
+
   const handleSave = async (id) => {
+    if (note.length > 200) {
+      setError("Notes cannot exceed 200 characters.");
+      return;
+    }
+
     setBusy(true);
     setError("");
     setSuccess("");
 
     try {
-      const response = await fetch(`/api/history/${id}`, {
+      const response = await fetch(`/api/history/${encodeURIComponent(id)}`, {
         method: "PATCH",
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
         },
         credentials: "include",
         body: JSON.stringify({
-          note: note.trim()
-        })
+          note: note.trim(),
+        }),
       });
 
-      const data = await response.json();
+      const data = response.status === 204
+        ? null
+        : await response.json().catch(() => ({}));
 
       if (!response.ok) {
         throw new Error(
-          data.error || "Unable to update scan."
+          data?.error || "Unable to update scan."
         );
       }
 
@@ -86,14 +117,13 @@ function ScanHistory({ user }) {
       setEditingId(null);
       setNote("");
       setSuccess("Scan note updated successfully.");
-    } catch (err) {
-      setError(err.message);
+    } catch (error) {
+      setError(error.message);
     } finally {
       setBusy(false);
     }
   };
 
-  // Delete saved scan
   const handleDelete = async (id) => {
     if (!window.confirm("Delete this saved scan?")) {
       return;
@@ -104,13 +134,13 @@ function ScanHistory({ user }) {
     setSuccess("");
 
     try {
-      const response = await fetch(`/api/history/${id}`, {
+      const response = await fetch(`/api/history/${encodeURIComponent(id)}`, {
         method: "DELETE",
-        credentials: "include"
+        credentials: "include",
       });
 
       if (!response.ok) {
-        const data = await response.json();
+        const data = await response.json().catch(() => ({}));
 
         throw new Error(
           data.error || "Unable to delete scan."
@@ -122,28 +152,28 @@ function ScanHistory({ user }) {
       );
 
       if (editingId === id) {
-        setEditingId(null);
-        setNote("");
+        handleCancel();
       }
 
       setSuccess("Scan deleted successfully.");
-    } catch (err) {
-      setError(err.message);
+    } catch (error) {
+      setError(error.message);
     } finally {
       setBusy(false);
     }
   };
 
   const riskColor = (risk) => {
-    if (risk === "High") {
-      return "bg-red-100 text-red-700";
-    }
+    switch (risk) {
+      case "High":
+        return "bg-red-100 text-red-700";
 
-    if (risk === "Medium") {
-      return "bg-yellow-100 text-yellow-700";
-    }
+      case "Medium":
+        return "bg-yellow-100 text-yellow-700";
 
-    return "bg-green-100 text-green-700";
+      default:
+        return "bg-green-100 text-green-700";
+    }
   };
 
   return (
@@ -193,8 +223,8 @@ function ScanHistory({ user }) {
       )}
 
       {!loading &&
-        !error &&
         !user?.isGuest &&
+        !error &&
         scans.length === 0 && (
           <div className="mt-10 rounded-2xl border p-10 text-center">
             <h2 className="text-xl font-semibold">
@@ -215,15 +245,15 @@ function ScanHistory({ user }) {
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span
-                className={`rounded-full px-4 py-2 font-semibold ${riskColor(
-                  scan.riskLevel
-                )}`}
+                className={`rounded-full px-4 py-2 font-semibold ${riskColor(scan.riskLevel)}`}
               >
                 {scan.riskLevel} Risk
               </span>
 
               <span className="text-sm text-[#707078]">
-                {new Date(scan.createdAt).toLocaleString()}
+                {scan.createdAt
+                  ? new Date(scan.createdAt).toLocaleString()
+                  : "Date unavailable"}
               </span>
             </div>
 
@@ -238,7 +268,7 @@ function ScanHistory({ user }) {
             {scan.indicators?.length > 0 ? (
               <ul className="ml-5 mt-2 list-disc">
                 {scan.indicators.map((indicator, index) => (
-                  <li key={index}>
+                  <li key={`${scan.id}-${index}`}>
                     {String(indicator).replaceAll("_", " ")}
                   </li>
                 ))}
@@ -258,9 +288,7 @@ function ScanHistory({ user }) {
                 <textarea
                   aria-label="Edit scan note"
                   value={note}
-                  onChange={(event) =>
-                    setNote(event.target.value)
-                  }
+                  onChange={(event) => setNote(event.target.value)}
                   maxLength={200}
                   disabled={busy}
                   className="w-full rounded-lg border p-3"
@@ -271,17 +299,19 @@ function ScanHistory({ user }) {
                   {note.length}/200 characters
                 </p>
 
-                <div className="mt-3 flex gap-3">
+                <div className="mt-3 flex flex-wrap gap-3">
                   <button
+                    type="button"
                     onClick={() => handleSave(scan.id)}
                     disabled={busy}
-                    className="rounded-lg bg-navy px-4 py-2 text-white"
+                    className="rounded-lg bg-navy px-4 py-2 text-white disabled:opacity-50"
                   >
-                    Save Note
+                    {busy ? "Saving..." : "Save Note"}
                   </button>
 
                   <button
-                    onClick={() => setEditingId(null)}
+                    type="button"
+                    onClick={handleCancel}
                     disabled={busy}
                     className="rounded-lg border px-4 py-2"
                   >
@@ -297,6 +327,7 @@ function ScanHistory({ user }) {
 
             <div className="mt-5 flex flex-wrap gap-3">
               <button
+                type="button"
                 onClick={() => handleEdit(scan)}
                 disabled={busy}
                 className="rounded-lg border border-navy px-4 py-2 text-navy"
@@ -305,9 +336,10 @@ function ScanHistory({ user }) {
               </button>
 
               <button
+                type="button"
                 onClick={() => handleDelete(scan.id)}
                 disabled={busy}
-                className="rounded-lg bg-red-600 px-4 py-2 text-white"
+                className="rounded-lg bg-red-600 px-4 py-2 text-white disabled:opacity-50"
               >
                 Delete Scan
               </button>
