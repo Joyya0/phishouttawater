@@ -7,7 +7,7 @@ const npm=process.platform==='win32'?'npm.cmd':'npm';
 if(process.argv[2]==='install'){
  for(const dir of dirs){
   const cwd=path.join(root,dir);
-  if(fs.existsSync(path.join(cwd,'.env.example'))&&!fs.existsSync(path.join(cwd,'.env')))fs.copyFileSync(path.join(cwd,'.env.example'),path.join(cwd,'.env'));
+  const envFile=path.join(cwd,'.env');const exampleFile=path.join(cwd,'.env.example');if(fs.existsSync(exampleFile)&&(!fs.existsSync(envFile)||fs.statSync(envFile).size===0))fs.copyFileSync(exampleFile,envFile);
   const r=spawnSync(npm,['install','--no-audit','--no-fund'],{cwd,stdio:'inherit'});if(r.status!==0)process.exit(r.status||1);
  }
 }else if(process.argv[2]==='start'){
