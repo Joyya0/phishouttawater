@@ -1,7 +1,3 @@
-<<<<<<< HEAD
-# phishouttawater
-AI Phishing Scam Detector
-=======
 # Frontend – Phish Outta Water
 
 ## Overview
@@ -91,4 +87,3 @@ npm run preview
 - Vite serves the frontend, while Express handles API requests and email analysis.
 - Both servers need to be running for the complete application to work.
 - The frontend communicates with the backend using HTTP requests.
->>>>>>> 0cd7d425438210a5ca759b4115e50473c4c7b996
