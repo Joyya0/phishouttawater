@@ -3,6 +3,11 @@ import AnalysisResults from "./AnalysisResults";
 import AIResults from "./AIResults";
 
 function EmailAnalyzer({ user }) {
+
+import { useState } from "react";
+import AnalysisResults from "./AnalysisResults";
+
+function EmailAnalyzer() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
@@ -39,6 +44,8 @@ function EmailAnalyzer({ user }) {
 
     try {
       // Rule-based analysis
+
+    try {
       const response = await fetch("/api/analyze", {
         method: "POST",
         headers: {
@@ -56,6 +63,7 @@ function EmailAnalyzer({ user }) {
         throw new Error(
           data.error || "Unable to analyze email."
         );
+        throw new Error(data.error || "Unable to analyze email.");
       }
 
       setResult(data);
@@ -125,6 +133,8 @@ function EmailAnalyzer({ user }) {
           required
           spellCheck={true}
           disabled={loading}
+          required
+          spellCheck={true}
           className="block min-h-[300px] w-full resize-y rounded-[22px] border-[5px] border-navy bg-[#eaeaec] p-[18px] text-left text-base leading-relaxed outline-none transition placeholder:text-[#85858c] focus:border-[#53649c] focus:ring-4 focus:ring-navy/10 sm:min-h-[380px] sm:rounded-[30px] sm:border-[7px] sm:p-[25px] sm:text-[17px]"
         />
 
@@ -165,6 +175,7 @@ function EmailAnalyzer({ user }) {
         <p className="mt-3 text-xs text-[#707078]">
           Don't include passwords, payment details, or other
           sensitive information.
+          Don't include passwords, payment details, or other sensitive information.
         </p>
 
       </form>
@@ -182,6 +193,7 @@ function EmailAnalyzer({ user }) {
       {result && <p role="status" className="mt-4 text-center">{result.saved ? "Scan saved to your history." : user?.isGuest ? "Guest scan: not saved." : "Scan was not saved."}</p>}
       {result?.warnings?.map(w => <p key={w} role="status" className="mt-2 text-center text-amber-800">{w}</p>)}
       {/* Rule-Based Analysis Results */}
+      {/* Analysis Results */}
       {result && (
         <AnalysisResults result={result} />
       )}
@@ -205,4 +217,5 @@ function EmailAnalyzer({ user }) {
   );
 }
 
+export default EmailAnalyzer;
 export default EmailAnalyzer;

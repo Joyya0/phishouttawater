@@ -1,8 +1,59 @@
-import { NavLink } from "react-router-dom";
-export default function Navbar({ onLogout }) {
-  const links = [["dashboard","Dashboard"],["analyzer","Analyzer"],["history","Scan History"],["account","Account"]];
-  return <nav aria-label="Main navigation" className="flex flex-wrap items-center gap-3">
-    {links.map(([path,label]) => <NavLink key={path} to={`/${path}`} className={({isActive}) => `rounded-lg px-4 py-2 font-medium ${isActive ? "bg-navy text-white" : "hover:bg-gray-100"}`}>{label}</NavLink>)}
-    <button className="rounded-lg border border-red-600 px-4 py-2 text-red-600" onClick={onLogout}>Log Out</button>
-  </nav>;
+
+function Navbar({ currentPage, onNavigate, isLoggedIn, onLogout }) {
+  return (
+    <nav className="navbar">
+      <div className="navbar-logo">
+        <h2>Phish Outta Water</h2>
+      </div>
+
+      <div className="navbar-links">
+        {!isLoggedIn ? (
+          <>
+            <button
+              className={currentPage === "login" ? "active" : ""}
+              onClick={() => onNavigate("login")}
+            >
+              Login
+            </button>
+
+            <button
+              className={currentPage === "register" ? "active" : ""}
+              onClick={() => onNavigate("register")}
+            >
+              Sign Up
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              className={currentPage === "dashboard" ? "active" : ""}
+              onClick={() => onNavigate("dashboard")}
+            >
+              Dashboard
+            </button>
+
+            <button
+              className={currentPage === "history" ? "active" : ""}
+              onClick={() => onNavigate("history")}
+            >
+              Scan History
+            </button>
+
+            <button
+              className={currentPage === "account" ? "active" : ""}
+              onClick={() => onNavigate("account")}
+            >
+              Account
+            </button>
+
+            <button className="logout-button" onClick={onLogout}>
+              Log Out
+            </button>
+          </>
+        )}
+      </div>
+    </nav>
+  );
 }
+
+export default Navbar;

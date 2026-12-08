@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
 
-import { Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { useState } from "react";
+
 import Navbar from "./components/Navbar";
 import Login from "./components/Login";
 import Register from "./components/Register";
@@ -11,24 +11,16 @@ import AccountSettings from "./components/AccountSettings";
 import Footer from "./components/Footer";
 
 function App() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const currentPage = location.pathname.slice(1) || "login";
-  const setCurrentPage = page => navigate("/" + page);
+  // Navigation
+  const [currentPage, setCurrentPage] = useState("login");
 
+  // User authentication
   const [user, setUser] = useState(null);
   const [authError, setAuthError] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
 
-  const [checking, setChecking] = useState(true);
-  useEffect(() => {
-    let active = true;
-    fetch("/api/session", { credentials: "include" }).then(r => r.ok ? r.json() : null).then(data => { if (active && data) setUser(data); }).catch(() => {}).finally(() => { if (active) setChecking(false); });
-    return () => { active = false; };
-  }, []);
-
   // Login
-  const handleLogin = async ({ username, password }) => {
+  const handleLogin = async ({ email, password }) => {
     setAuthLoading(true);
     setAuthError("");
 
@@ -39,7 +31,7 @@ function App() {
           "Content-Type": "application/json",
         },
         credentials: "include",
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({ email, password }),
       });
 
       const data = await response.json();
@@ -48,9 +40,8 @@ function App() {
         throw new Error(data.error || "Unable to log in.");
       }
 
-      setUser(data.user || data);
+      setUser(data.user || { email });
       setCurrentPage("dashboard");
-
     } catch (err) {
       setAuthError(err.message || "Login failed.");
     } finally {
@@ -59,15 +50,10 @@ function App() {
   };
 
   // Guest login
-  const handleGuestLogin = async () => {
-    try {
-      const response = await fetch("/api/logout", { method: "POST", credentials: "include" });
-      if (!response.ok) throw new Error("Unable to clear previous session");
-    } catch (err) { setAuthError(err.message); return; }
+  const handleGuestLogin = () => {
     setUser({
       username: "Guest",
       email: "guest@example.com",
-      isGuest: true,
     });
 
     setAuthError("");
@@ -75,10 +61,7 @@ function App() {
   };
 
   // Register
-  const handleRegister = async ({
-    username,
-    password
-  }) => {
+  const handleRegister = async ({ username, email, password }) => {
     setAuthLoading(true);
     setAuthError("");
 
@@ -89,27 +72,19 @@ function App() {
           "Content-Type": "application/json",
         },
         credentials: "include",
-        body: JSON.stringify({
-          username: username.trim(),
-          password
-        }),
+        body: JSON.stringify({ username, email, password }),
       });
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          data.error || "Unable to create account."
-        );
+        throw new Error(data.error || "Unable to create account.");
       }
 
-      setUser(data.user || data);
+      setUser(data.user || { username, email });
       setCurrentPage("dashboard");
-
     } catch (err) {
-      setAuthError(
-        err.message || "Registration failed."
-      );
+      setAuthError(err.message || "Registration failed.");
     } finally {
       setAuthLoading(false);
     }
@@ -136,10 +111,6 @@ function App() {
     setAuthError("");
     setCurrentPage(page);
   };
-
-  if (checking) return <p role="status">Loading account...</p>;
-  if (!user && !["login", "register"].includes(currentPage)) return <Navigate to="/login" replace />;
-  if (user && ["login", "register"].includes(currentPage)) return <Navigate to="/dashboard" replace />;
 
   // Login page
   if (!user && currentPage === "login") {
@@ -191,7 +162,8 @@ function App() {
   return (
     <div className="min-h-screen bg-white font-sans text-black">
 
-      <header className="flex flex-wrap min-h-[88px] items-center justify-between gap-5 px-[5%] py-5 lg:px-[3.1%]">
+      {/* Navigation */}
+      <header className="flex min-h-[88px] items-center justify-between gap-5 px-[5%] py-5 lg:px-[3.1%]">
 
         <button
           onClick={() => handleNavigate("dashboard")}
@@ -209,37 +181,40 @@ function App() {
 
       </header>
 
+      {/* Page Content */}
       <main className="mx-auto mt-9 w-[90%] max-w-[1440px] lg:mt-12 lg:w-[93.8%]">
 
-        <Routes>
-        <Route path="/dashboard" element={
+        {currentPage === "dashboard" && (
           <Dashboard
             user={user}
             onNavigate={handleNavigate}
             onAnalyze={() => handleNavigate("analyzer")}
           />
-        } />
+        )}
 
-        <Route path="/analyzer" element={
-          <EmailAnalyzer user={user} />
-        } />
+        {currentPage === "analyzer" && (
+          <EmailAnalyzer />
+        )}
+
+        {currentPage === "history" && (
+          <ScanHistory />
+        )}
+
+        {currentPage === "account" && (
+          <AccountSettings
+            user={user}
+            onLogout={handleLogout}
+          />
+        )}
 
         <Route path="/history" element={
           <ScanHistory user={user} />
         } />
 
-        <Route path="/account" element={
-          <AccountSettings
-            user={user}
-            onLogout={handleLogout}
-          />
-        } />
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
-        </Routes>
-
-      </main>
-
-      <Footer onNavigate={handleNavigate} />
+      {/* Footer */}
+      <Footer
+        onNavigate={handleNavigate}
+      />
 
     </div>
   );
